@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My 2027</title>
+<meta name="theme-color" content="#19181d">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:16px;color:#fff;font-family:Montserrat,system-ui,sans-serif;background:#19181d;overflow-x:hidden}
@@ -37,6 +41,17 @@ p{font-size:.9rem;color:#d6d3de;text-align:center;min-height:1.3em;text-shadow:0
 .dots i.y{background:#b653d6}
 #signin{font:inherit;font-weight:700;color:#fff;background:#19181d;border:2px solid #fff;border-radius:8px;padding:10px 20px;cursor:pointer}
 #signin[hidden]{display:none}
+/* premium layer */
+body::before{background:radial-gradient(circle at 50% 45%,rgba(162,60,196,.22),transparent 55%),linear-gradient(135deg,transparent 8%,#2c0a42 8%,#7a2a9c 22%,transparent 22% 34%,#222128 34% 44%,transparent 44% 50%,#2c0a42 50%,#7a2a9c 66%,transparent 66% 76%,#222128 76% 82%,#3a0c57 82%,#722593 94%,transparent 94%)}
+h1{font-weight:800;letter-spacing:.18em;background:linear-gradient(90deg,#fff,#e3b8f5,#fff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-weight:600;border:1px solid rgba(255,255,255,.16);border-radius:22px;background:linear-gradient(160deg,rgba(72,66,86,.9),rgba(24,22,30,.94));box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 26px rgba(0,0,0,.4);will-change:transform,opacity;-webkit-tap-highlight-color:transparent}
+.tile.center{background:linear-gradient(145deg,#5a1580,#b04fd0);border-color:rgba(255,255,255,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 34px rgba(176,79,208,.5)}
+.tile.blank{color:#a9a4b5}
+.home .tile{font-size:2rem;font-weight:800}
+.ring{width:22%;max-width:34px;aspect-ratio:1;border-radius:50%;background:conic-gradient(#e59bff calc(var(--p)*1%),rgba(255,255,255,.18) 0);-webkit-mask:radial-gradient(closest-side,transparent 62%,#000 66%);mask:radial-gradient(closest-side,transparent 62%,#000 66%)}
+.tile small{font-size:.68rem;font-weight:600;opacity:.85}
+.card,.wrap input,.wrap button{border-radius:14px}
+.spark{position:fixed;z-index:9;width:8px;height:8px;border-radius:2px;pointer-events:none}
 </style>
 </head>
 <body>
@@ -71,26 +86,33 @@ let view = "home", busy = false;
 
 // The 9 boxes of the current view; index 4 is the centre
 function cells() {
-  if (view === "home") return [{text: "2027", center: true, tap: el => go("main", el)}];
+  const all = data.flatMap(a => a.tasks);
+  if (view === "home") return [{text: "2027", center: true, p: tally(all), tap: el => go("main", el)}];
   const main = view === "main", area = data[view];
   const list = main
-    ? data.map((a, i) => ({text: a.name, tap: el => go(i, el)}))
-    : area.tasks.map((t, i) => ({text: t.title, count: count(t), tap: el => openList(t, el)}));
-  list.splice(4, 0, {text: main ? "2027" : area.name, center: true, tap: el => back(el)});
+    ? data.map((a, i) => ({text: a.name, p: tally(a.tasks), tap: el => go(i, el)}))
+    : area.tasks.map(t => ({text: t.title, p: tally([t]), tap: el => openList(t, el)}));
+  list.splice(4, 0, {text: main ? "2027" : area.name, center: true, p: tally(main ? all : area.tasks), tap: el => back(el)});
   return list;
 }
 
 function render() {
   stage.className = view === "home" ? "home" : "";
   stage.replaceChildren(...cells().map(c => {
-    const el = make("button", "tile" + (c.center ? " center" : "") + (c.text ? "" : " blank"), (c.text || "Todo") + (c.count || ""));
+    const el = make("button", "tile" + (c.center ? " center" : "") + (c.text ? "" : " blank"));
+    el.append(make("span", "", c.text || "Todo"));
+    if (c.p.total) {
+      const ring = make("i", "ring");
+      ring.style.setProperty("--p", c.p.done / c.p.total * 100);
+      el.append(ring, make("small", "", `${c.p.done}/${c.p.total}`));
+    }
     el.onclick = () => { if (!busy) c.tap(el); };
     return el;
   }));
 }
 
 // The tapped box glides into its new place while the others fold away and bloom out
-const run = (el, frames, ms, delay = 0) => el.animate(frames, {duration: still ? 0 : ms, delay: still ? 0 : delay, easing: "cubic-bezier(.65,0,.35,1)", fill: "both"}).finished;
+const run = (el, frames, ms, delay = 0) => el.animate(frames, {duration: still ? 0 : ms, delay: still ? 0 : delay, easing: "cubic-bezier(.22,1,.36,1)", fill: "both"}).finished;
 const shift = (a, b, scale) => `translate(${a.x + a.width/2 - b.x - b.width/2}px,${a.y + a.height/2 - b.y - b.height/2}px) scale(${scale ?? a.width/b.width})`;
 const rest = {transform: "none", opacity: 1};
 
@@ -98,13 +120,13 @@ async function move(next, el, hero) {
   busy = true;
   const origin = el.getBoundingClientRect();
   const old = [...stage.children].filter(t => t !== el);
-  await Promise.all(old.map((t, i) => run(t, [rest, {transform: shift(origin, t.getBoundingClientRect(), .4), opacity: 0}], 220, i * 10)));
+  await Promise.all(old.map(t => run(t, [rest, {transform: shift(origin, t.getBoundingClientRect(), .6), opacity: 0}], 160)));
   view = next; render();
   const tiles = [...stage.children], rects = tiles.map(t => t.getBoundingClientRect()), end = rects[hero];
   tiles[hero].style.zIndex = 1;
   await Promise.all(tiles.map((t, i) => i === hero
-    ? run(t, [{transform: shift(origin, end), opacity: 1}, rest], 480)
-    : run(t, [{transform: shift(end, rects[i], .4), opacity: 0}, rest], 400, 120 + i * 22)));
+    ? run(t, [{transform: shift(origin, end), opacity: 1}, rest], 520)
+    : run(t, [{transform: shift(end, rects[i], .4), opacity: 0}, rest], 460, 60 + i * 18)));
   busy = false;
 }
 
@@ -137,9 +159,22 @@ function stats(it) {
   return {ended, hit, streak, best, followed: hit.filter(Boolean).length, now: period(today, it.freq)};
 }
 
-function count(t) {
-  const live = t.items.map(it => ({it, s: stats(it)})).filter(x => !x.s.ended);
-  return live.length ? `\n${live.filter(x => x.it.done.includes(x.s.now)).length}/${live.length}` : "";
+// Goals ticked in their current day, week or month, out of those still running
+function tally(boxes) {
+  const live = boxes.flatMap(b => b.items).map(it => ({it, s: stats(it)})).filter(x => !x.s.ended);
+  return {done: live.filter(x => x.it.done.includes(x.s.now)).length, total: live.length};
+}
+
+function celebrate(el) {
+  if (still) return;
+  const r = el.getBoundingClientRect(), {done, total} = tally([box]), n = done === total ? 44 : 18;
+  for (let i = 0; i < n; i++) {
+    const bit = make("i", "spark"), angle = Math.random() * 6.28, far = 40 + Math.random() * (n > 18 ? 160 : 70);
+    bit.style.cssText = `left:${r.x + r.width/2}px;top:${r.y + r.height/2}px;background:${["#e59bff","#b04fd0","#fff","#ffd27a"][i % 4]}`;
+    document.body.append(bit);
+    bit.animate([{transform: "none", opacity: 1}, {transform: `translate(${Math.cos(angle)*far}px,${Math.sin(angle)*far + 40}px) rotate(${far*4}deg)`, opacity: 0}],
+      {duration: 700 + Math.random() * 300, easing: "cubic-bezier(.2,.7,.4,1)"}).onfinish = () => bit.remove();
+  }
 }
 
 
@@ -153,7 +188,7 @@ function draw() {
   $("items").replaceChildren(...mine.map(({it, s}) => {
     const item = make("div", s.ended ? "ended" : ""), card = make("div", "card"), tick = make("input"), del = make("button", "", "✕");
     tick.type = "checkbox"; tick.checked = it.done.includes(s.now); tick.disabled = s.ended; tick.ariaLabel = it.text;
-    tick.onchange = () => { it.done = it.done.filter(p => p !== s.now); if (tick.checked) it.done.push(s.now); save(); draw(); };
+    tick.onchange = () => { it.done = it.done.filter(p => p !== s.now); if (tick.checked) { it.done.push(s.now); celebrate(tick); } save(); draw(); };
     del.ariaLabel = "Delete";
     del.onclick = () => {
       if (del.textContent === "✕") return del.textContent = "Delete?";
@@ -261,6 +296,7 @@ let syncing;
 const connect = () => syncing ||= startSync().catch(() => syncing = null);
 addEventListener("online", connect);
 connect();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
 </script>
 </body>
 </html>
