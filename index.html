@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My 2027</title>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js">
 <meta name="theme-color" content="#19181d">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.png">
@@ -11,7 +14,6 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:16px;color:#fff;font-family:Montserrat,system-ui,sans-serif;background:#19181d;overflow-x:hidden}
-body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(135deg,transparent 8%,#3b0a55 8%,#9333b5 22%,transparent 22% 34%,#24232a 34% 44%,transparent 44% 50%,#3b0a55 50%,#9333b5 66%,transparent 66% 76%,#24232a 76% 82%,#4c1070 82%,#8b2fb0 94%,transparent 94%)}
 h1{font-size:1.9rem;letter-spacing:.08em;text-transform:uppercase;text-align:center;text-shadow:0 2px 12px #000}
 #stage{display:grid;gap:10px;width:min(100%,460px);grid-template-columns:repeat(3,minmax(0,1fr))}
 #stage.home{width:min(58vw,230px);grid-template-columns:1fr}
@@ -42,7 +44,6 @@ p{font-size:.9rem;color:#d6d3de;text-align:center;min-height:1.3em;text-shadow:0
 #signin{font:inherit;font-weight:700;color:#fff;background:#19181d;border:2px solid #fff;border-radius:8px;padding:10px 20px;cursor:pointer}
 #signin[hidden]{display:none}
 /* premium layer */
-body::before{background:radial-gradient(circle at 50% 45%,rgba(162,60,196,.22),transparent 55%),linear-gradient(135deg,transparent 8%,#2c0a42 8%,#7a2a9c 22%,transparent 22% 34%,#222128 34% 44%,transparent 44% 50%,#2c0a42 50%,#7a2a9c 66%,transparent 66% 76%,#222128 76% 82%,#3a0c57 82%,#722593 94%,transparent 94%)}
 h1{font-weight:800;letter-spacing:.18em;background:linear-gradient(90deg,#fff,#e3b8f5,#fff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
 .tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-weight:600;border:1px solid rgba(255,255,255,.16);border-radius:22px;background:linear-gradient(160deg,rgba(72,66,86,.9),rgba(24,22,30,.94));box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 26px rgba(0,0,0,.4);will-change:transform,opacity;-webkit-tap-highlight-color:transparent}
 .tile.center{background:linear-gradient(145deg,#5a1580,#b04fd0);border-color:rgba(255,255,255,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 34px rgba(176,79,208,.5)}
@@ -52,12 +53,26 @@ h1{font-weight:800;letter-spacing:.18em;background:linear-gradient(90deg,#fff,#e
 .tile small{font-size:.68rem;font-weight:600;opacity:.85}
 .card,.wrap input,.wrap button{border-radius:14px}
 .spark{position:fixed;z-index:9;width:8px;height:8px;border-radius:2px;pointer-events:none}
+/* moving waves */
+#bg{position:fixed;inset:0;z-index:-1;overflow:hidden}
+#bg i{position:absolute;left:0;bottom:0;width:200%;background-repeat:repeat-x;background-size:50% 100%;animation:drift linear infinite;will-change:transform}
+#bg i:nth-child(1){height:96%;animation-duration:26s;background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop stop-color='%236d28d9' stop-opacity='0'/><stop offset='.22' stop-color='%236d28d9' stop-opacity='0.75'/><stop offset='.55' stop-color='%236d28d9' stop-opacity='0.375'/><stop offset='1' stop-color='%236d28d9' stop-opacity='0'/></linearGradient><path fill='url(%23g)' d='M0 12Q25 0 50 12T100 12V100H0Z'/></svg>")}
+#bg i:nth-child(2){height:74%;animation-duration:17s;animation-direction:reverse;background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop stop-color='%23c026d3' stop-opacity='0'/><stop offset='.22' stop-color='%23c026d3' stop-opacity='0.6'/><stop offset='.55' stop-color='%23c026d3' stop-opacity='0.3'/><stop offset='1' stop-color='%23c026d3' stop-opacity='0'/></linearGradient><path fill='url(%23g)' d='M0 12Q25 0 50 12T100 12V100H0Z'/></svg>")}
+#bg i:nth-child(3){height:52%;animation-duration:11s;background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop stop-color='%239333ea' stop-opacity='0'/><stop offset='.22' stop-color='%239333ea' stop-opacity='0.7'/><stop offset='.55' stop-color='%239333ea' stop-opacity='0.35'/><stop offset='1' stop-color='%239333ea' stop-opacity='0'/></linearGradient><path fill='url(%23g)' d='M0 12Q25 0 50 12T100 12V100H0Z'/></svg>")}
+@keyframes drift{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){#bg i{animation:none}}
+/* frosted glass */
+.tile{background:linear-gradient(135deg,rgba(255,255,255,.2),rgba(255,255,255,.04) 45%,rgba(255,255,255,.09));border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 1px rgba(255,255,255,.45),inset 0 -1px 1px rgba(255,255,255,.1),0 12px 30px rgba(0,0,0,.35)}
+.tile.center{background:linear-gradient(145deg,#fbeaff,#d68cf5 55%,#a855f7);color:#2a0640;border:2px solid #fff;font-weight:800;box-shadow:inset 0 2px 2px #fff,0 0 36px rgba(214,140,245,.65)}
+.center .ring{background:conic-gradient(#4c1070 calc(var(--p)*1%),rgba(42,6,64,.2) 0)}
+.tile.blank{color:#d9d4e2}
 </style>
 </head>
 <body>
+<div id="bg" aria-hidden="true"><i></i><i></i><i></i></div>
 <h1>My 2027</h1>
 <div id="stage"></div>
-<button id="signin" hidden>Sign in with Google</button>
+<button id="signin" disabled>Connecting…</button>
 <section id="list" hidden><div class="wrap">
 <div class="row"><button id="close" aria-label="Back">←</button><input id="title" class="grow" maxlength="40" placeholder="Todo" aria-label="Box title"></div>
 <div class="row" id="tabs"></div>
@@ -87,7 +102,7 @@ let view = "home", busy = false;
 // The 9 boxes of the current view; index 4 is the centre
 function cells() {
   const all = data.flatMap(a => a.tasks);
-  if (view === "home") return [{text: "2027", center: true, p: tally(all), tap: el => go("main", el)}];
+  if (view === "home") return [{text: "2027", center: true, p: {total: 0}, tap: el => go("main", el)}];
   const main = view === "main", area = data[view];
   const list = main
     ? data.map((a, i) => ({text: a.name, p: tally(a.tasks), tap: el => go(i, el)}))
@@ -112,21 +127,22 @@ function render() {
 }
 
 // The tapped box glides into its new place while the others fold away and bloom out
-const run = (el, frames, ms, delay = 0) => el.animate(frames, {duration: still ? 0 : ms, delay: still ? 0 : delay, easing: "cubic-bezier(.22,1,.36,1)", fill: "both"}).finished;
+const run = (el, frames, ms, delay = 0, easing = "cubic-bezier(.22,1,.36,1)") => el.animate(frames, {duration: still ? 0 : ms, delay: still ? 0 : delay, easing, fill: "both"}).finished;
 const shift = (a, b, scale) => `translate(${a.x + a.width/2 - b.x - b.width/2}px,${a.y + a.height/2 - b.y - b.height/2}px) scale(${scale ?? a.width/b.width})`;
 const rest = {transform: "none", opacity: 1};
 
 async function move(next, el, hero) {
   busy = true;
+  const closing = hero !== 4, soft = "cubic-bezier(.65,0,.35,1)";
   const origin = el.getBoundingClientRect();
   const old = [...stage.children].filter(t => t !== el);
-  await Promise.all(old.map(t => run(t, [rest, {transform: shift(origin, t.getBoundingClientRect(), .6), opacity: 0}], 160)));
+  await Promise.all(old.map((t, i) => run(t, [rest, {transform: shift(origin, t.getBoundingClientRect(), .5), opacity: 0}], closing ? 300 : 180, closing ? i * 8 : 0, closing ? soft : undefined)));
   view = next; render();
   const tiles = [...stage.children], rects = tiles.map(t => t.getBoundingClientRect()), end = rects[hero];
   tiles[hero].style.zIndex = 1;
   await Promise.all(tiles.map((t, i) => i === hero
-    ? run(t, [{transform: shift(origin, end), opacity: 1}, rest], 520)
-    : run(t, [{transform: shift(end, rects[i], .4), opacity: 0}, rest], 460, 60 + i * 18)));
+    ? run(t, [{transform: shift(origin, end), opacity: 1}, rest], closing ? 500 : 480, 0, closing ? soft : undefined)
+    : run(t, [{transform: shift(end, rects[i], .4), opacity: 0}, rest], closing ? 420 : 400, 60 + i * 14)));
   busy = false;
 }
 
@@ -227,7 +243,7 @@ $("close").onclick = async () => {
   busy = true;
   const i = [...stage.children].indexOf(source);
   render(); source = stage.children[i];
-  await run(list, [{clipPath: full, opacity: 1}, {clipPath: clip(), opacity: 0}], 380);
+  await run(list, [{clipPath: full, opacity: 1}, {clipPath: clip(), opacity: 0}], 460, 0, "cubic-bezier(.65,0,.35,1)");
   list.hidden = true; list.getAnimations().forEach(a => a.cancel());
   busy = false;
 };
@@ -268,11 +284,13 @@ async function startSync() {
   const [core, auth, db] = await Promise.all(["app", "auth", "firestore"].map(n => import(sdk + n + ".js")));
   const app = core.initializeApp(config), login = auth.getAuth(app), store_ = db.getFirestore(app);
   const button = $("signin");
+  button.disabled = false; button.textContent = "Sign in with Google";
   let stop;
   button.onclick = () => auth.signInWithPopup(login, new auth.GoogleAuthProvider())
     .catch(e => button.textContent = "Sign-in failed: " + e.code);
   auth.onAuthStateChanged(login, user => {
     button.hidden = !!user;
+    try { localStorage.setItem(KEY + "-in", user ? "1" : ""); } catch {}
     stop?.(); push = () => {};
     if (!user) return;
     const ref = db.doc(store_, "users", user.uid);
@@ -293,7 +311,9 @@ async function startSync() {
 }
 // The app still works if this can't load (offline); it retries when back online
 let syncing;
-const connect = () => syncing ||= startSync().catch(() => syncing = null);
+const connect = () => syncing ||= startSync().catch(() => { syncing = null; $("signin").textContent = "Go online to sign in"; });
+// Returning users don't need to see the button while their session loads
+try { $("signin").hidden = !!localStorage.getItem(KEY + "-in"); } catch {}
 addEventListener("online", connect);
 connect();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
